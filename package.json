@@ -13,6 +13,14 @@
   ],
   "license": "MIT",
   "author": "Anas Kabila",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KABILA-Anas/strapi-plugin-review-changes.git"
+  },
+  "homepage": "https://github.com/KABILA-Anas/strapi-plugin-review-changes#readme",
+  "bugs": {
+    "url": "https://github.com/KABILA-Anas/strapi-plugin-review-changes/issues"
+  },
   "type": "commonjs",
   "files": [
     "dist"
