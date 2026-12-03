@@ -2,8 +2,9 @@ import type { Core } from '@strapi/strapi';
 import { contentTypes as contentTypeUtils, errors } from '@strapi/utils';
 import type { ChangesResponse } from '../types';
 import type { Attributes } from '../utils/attributes';
-import { diffDocument } from '../utils/diff';
+import { diffDocument, LABEL_KEY } from '../utils/diff';
 import { buildPopulate } from '../utils/populate';
+import { forEachRelation } from '../utils/relations';
 
 // Permission conditions such as "is creator" need createdBy on the entry we check.
 const PERMISSION_POPULATE = { createdBy: { fields: ['id'] } };
@@ -11,8 +12,10 @@ const PERMISSION_POPULATE = { createdBy: { fields: ['id'] } };
 type AnyRow = Record<string, any>;
 
 type PermissionChecker = {
-  cannot: { read: (entity?: AnyRow) => boolean };
+  can: { read: (entity?: AnyRow | null, field?: string) => boolean };
+  cannot: { read: (entity?: AnyRow | null, field?: string) => boolean };
   sanitizeOutput: (data: AnyRow) => Promise<AnyRow>;
+  sanitizedQuery?: { read: (query: AnyRow) => Promise<AnyRow> };
 };
 
 export interface GetChangesParams {
@@ -74,6 +77,59 @@ const reviewService = ({ strapi }: { strapi: Core.Strapi }) => {
     }
   };
 
+  /**
+   * Field shown as the label of related entries, following the Content Manager's rule: the main
+   * field only if the user may read it on the related content type, otherwise none (documentId).
+   */
+  const getLabelField = (userAbility: unknown, targetUid: string): string | null => {
+    const mainField = mainFields.get(targetUid);
+    if (!mainField || mainField === 'documentId') return null;
+    try {
+      return createChecker(userAbility, targetUid).can.read(null, mainField) ? mainField : null;
+    } catch {
+      return null;
+    }
+  };
+
+  /**
+   * Like the Content Manager, related entries the user may not read (permission conditions such
+   * as "is creator") stay listed, but only by documentId: their label is removed.
+   */
+  const hideForbiddenLabels = async (
+    userAbility: unknown,
+    attributes: Attributes,
+    documents: AnyRow[],
+    labelFields: Map<string, string | null>,
+  ) => {
+    const byTarget = new Map<string, AnyRow[]>();
+    for (const document of documents) {
+      forEachRelation(attributes, document, { getComponentAttributes }, (target, entry) => {
+        if (!labelFields.get(target)) return;
+        byTarget.set(target, [...(byTarget.get(target) ?? []), entry]);
+      });
+    }
+
+    for (const [target, entries] of byTarget) {
+      const labelField = labelFields.get(target)!;
+      const checker = createChecker(userAbility, target);
+      const permissionQuery = await checker.sanitizedQuery?.read({});
+      const filters = permissionQuery?.filters;
+      if (!filters || Object.keys(filters).length === 0) continue;
+
+      const ids = Array.from(new Set(entries.map((entry) => entry.id).filter(Boolean)));
+      const { where } = (strapi as any)
+        .get('query-params')
+        .transform(target, { filters: { $and: [filters, { id: { $in: ids } }] } });
+      const allowed: AnyRow[] = await strapi.db
+        .query(target as any)
+        .findMany({ where, select: ['id'] });
+      const allowedIds = new Set(allowed.map((row) => row.id));
+      for (const entry of entries) {
+        if (!allowedIds.has(entry.id)) delete entry[labelField];
+      }
+    }
+  };
+
   return {
     async getChanges(userAbility: unknown, params: GetChangesParams): Promise<ChangesResponse> {
       const { uid, documentId, locale } = params;
@@ -92,16 +148,20 @@ const reviewService = ({ strapi }: { strapi: Core.Strapi }) => {
       const attributes = contentType.attributes as Attributes;
       await loadMainFields(attributes);
 
+      const labelFields = new Map<string, string | null>();
+      const labelFieldOf = (target: string) => {
+        if (!labelFields.has(target)) labelFields.set(target, getLabelField(userAbility, target));
+        return labelFields.get(target)!;
+      };
+
       const truncated: string[] = [];
       const populate = buildPopulate(
         attributes,
         {
           getComponentAttributes,
           relationFields: (target) => {
-            const mainField = mainFields.get(target);
-            return mainField && mainField !== 'documentId'
-              ? ['documentId', mainField]
-              : ['documentId'];
+            const labelField = labelFieldOf(target);
+            return labelField ? ['documentId', labelField] : ['documentId'];
           },
         },
         truncated,
@@ -126,6 +186,14 @@ const reviewService = ({ strapi }: { strapi: Core.Strapi }) => {
         checker.sanitizeOutput(draft),
         checker.sanitizeOutput(published),
       ]);
+      await hideForbiddenLabels(userAbility, attributes, [safeDraft, safePublished], labelFields);
+      // Say explicitly which value is the label, so no other field is ever shown in its place.
+      for (const document of [safeDraft, safePublished]) {
+        forEachRelation(attributes, document, { getComponentAttributes }, (target, entry) => {
+          const labelField = labelFields.get(target);
+          entry[LABEL_KEY] = labelField && labelField in entry ? entry[labelField] : null;
+        });
+      }
 
       const changes = diffDocument(attributes, safeDraft, safePublished, {
         getComponentAttributes,

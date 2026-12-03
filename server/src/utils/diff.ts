@@ -34,14 +34,32 @@ const isEmpty = (value: unknown) =>
   value === '' ||
   (Array.isArray(value) && value.length === 0);
 
+/** Key the service sets on related entries: the label the user may see, or null for none. */
+export const LABEL_KEY = '__reviewLabel';
+
+/** Fields Strapi may add to a related entry that are never its label. */
+const RELATION_META = new Set([
+  'id',
+  'documentId',
+  'locale',
+  'publishedAt',
+  'createdAt',
+  'updatedAt',
+]);
+
 const toRelationRef = (value: AnyRecord): RelationRef | AnyRecord => {
   if (typeof value?.documentId !== 'string') return value;
-  const { documentId, id: _id, ...rest } = value;
-  const label = Object.values(rest).find((v) => typeof v === 'string' || typeof v === 'number');
+  const { documentId } = value;
+  const label =
+    LABEL_KEY in value
+      ? value[LABEL_KEY]
+      : Object.entries(value).find(
+          ([key, v]) => !RELATION_META.has(key) && (typeof v === 'string' || typeof v === 'number'),
+        )?.[1];
   return {
     $type: 'relation',
     documentId,
-    ...(label !== undefined ? { label: String(label) } : {}),
+    ...(label !== undefined && label !== null ? { label: String(label) } : {}),
   };
 };
 

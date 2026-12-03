@@ -117,6 +117,26 @@ describe('diffDocument', () => {
     expect(cover.after).not.toHaveProperty('thumbnailUrl');
   });
 
+  it('never uses locale or dates as a relation label', () => {
+    const [change] = diff({
+      author: { id: 12, documentId: 'a2', locale: 'en', publishedAt: '2026-12-01' },
+    });
+    expect(change.after).toEqual({ $type: 'relation', documentId: 'a2' });
+  });
+
+  it('uses the label chosen by the service, or none', () => {
+    const [change] = diff({
+      tags: [
+        { id: 20, documentId: 't1', name: 'Oil', __reviewLabel: null },
+        { id: 22, documentId: 't3', name: 'New', __reviewLabel: 'New' },
+      ],
+    });
+    expect(change.after).toEqual([
+      { $type: 'relation', documentId: 't1' },
+      { $type: 'relation', documentId: 't3', label: 'New' },
+    ]);
+  });
+
   it('reports a reordered relation list as a change', () => {
     expect(diff({ tags: [...base.tags].reverse() }).map((c) => c.field)).toEqual(['tags']);
   });
