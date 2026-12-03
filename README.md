@@ -2,8 +2,6 @@
 
 See what changed between the draft and the published version of a Strapi 5 entry, before you publish.
 
-> Work in progress (v0.1.0).
-
 ![The Changes since last publish panel next to the Publish button](docs/edit-view.png)
 
 ## What it adds
@@ -51,8 +49,17 @@ Every read goes through the Content Manager permissions of the logged-in user. B
 sanitized with the user's permissions before they are compared, so fields the user cannot read never
 show up in the comparison.
 
+- Roles without the plugin permission see nothing, and the plugin sends no request for them.
+- Locales a role cannot read cannot be compared.
+- Related entries follow the Content Manager's rules: their name is shown only if the role may read it
+  on the related content type (and, with conditions such as "is creator", only for entries the role
+  may read). Otherwise they appear by id.
+
 ## How it compares
 
+- Entries Strapi shows as _Published_ are compared too. Publishing another locale syncs the shared
+  fields into this locale's published version, and Strapi then shows it as published even when its
+  draft still has unpublished changes.
 - System fields (`id`, `documentId`, dates, `createdBy`, `updatedBy`, `locale`) are ignored.
 - Empty text, `null` and empty lists count as the same empty value.
 - Relations are compared by `documentId`, media by file id. A draft-only rename of a related entry is not

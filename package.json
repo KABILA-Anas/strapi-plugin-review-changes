@@ -25,6 +25,9 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "exports": {
     "./package.json": "./package.json",
     "./strapi-admin": {
@@ -50,7 +53,8 @@
     "test": "vitest run",
     "test:ts:front": "tsc -p admin/tsconfig.json --noEmit",
     "test:ts:back": "tsc -p server/tsconfig.json --noEmit",
-    "lint:format": "prettier --check ."
+    "lint:format": "prettier --check .",
+    "prepublishOnly": "npm run lint:format && npm run test:ts:front && npm run test:ts:back && npm test && npm run build && npm run verify"
   },
   "devDependencies": {
     "@strapi/design-system": "^2.1.2",
