@@ -4,11 +4,25 @@ See what changed between the draft and the published version of a Strapi 5 entry
 
 > Work in progress (v0.1.0).
 
+![The Changes since last publish panel next to the Publish button](docs/edit-view.png)
+
 ## What it adds
 
 - A **Changes since last publish** panel in the edit view of a modified entry: how many fields changed,
   which ones, and a **Review changes** button that opens the full comparison.
 - A **Review changes** action in the edit view's actions menu.
+
+The comparison shows every changed field: words added and removed in text and Blocks, old and new
+values, relations and media added or removed (with image thumbnails).
+
+![The Review changes window: price, stock, description, categories, cover and gallery changes](docs/modal.png)
+
+Repeatable components and dynamic zones are compared item by item, so a removed, edited, added or
+reordered item is shown as such:
+
+![A repeatable component with one item changed, one removed and one added](docs/card-specs.png)
+
+![A dynamic zone with one block moved to the top and one edited](docs/card-sections.png)
 
 ## Requirements
 
