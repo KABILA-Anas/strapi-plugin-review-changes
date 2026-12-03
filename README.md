@@ -1,3 +1,5 @@
+<img src="docs/logo.png" width="80" height="80" alt="" />
+
 # Strapi Review Changes
 
 See what changed between the draft and the published version of a Strapi 5 entry, before you publish.
@@ -74,6 +76,20 @@ show up in the comparison.
 - Images show Strapi's generated thumbnail (or the original for small images); other files, and images
   that cannot be loaded, show their file type instead.
 - Fields with localization turned off are marked _shared by all locales_.
+
+## Issues and questions
+
+Found a bug or a field type that isn't compared well? Have an idea?
+[Open an issue on GitHub](https://github.com/KABILA-Anas/strapi-plugin-review-changes/issues) and
+include:
+
+- your Strapi version and the plugin version (`npm ls @strapi/strapi strapi-plugin-review-changes`)
+- the field types involved (for example a repeatable component inside a dynamic zone)
+- what you expected and what the plugin showed, with a screenshot if you can
+
+For a security problem, please don't open a public issue: use
+[private vulnerability reporting](https://github.com/KABILA-Anas/strapi-plugin-review-changes/security/advisories/new)
+instead.
 
 ## Development
 
