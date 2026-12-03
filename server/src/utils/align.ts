@@ -25,27 +25,53 @@ export interface AlignOptions<T> {
   similarity: (before: T, after: T) => number;
 }
 
+type Cell = {
+  length: number;
+  distance: number;
+  step: 'match' | 'skipBefore' | 'skipAfter' | 'end';
+};
+
+/** Longer is better; for equal length, matched items that moved less are better. */
+const better = (a: Cell, b: Cell) =>
+  a.length > b.length || (a.length === b.length && a.distance < b.distance);
+
+/**
+ * Longest common subsequence. When several are equally long, it keeps the one whose items
+ * stayed closest to their place, so that the item the editor actually dragged is the one
+ * reported as moved (e.g. the last item dragged to the top).
+ */
 const longestCommonSubsequence = (before: string[], after: string[]): Array<[number, number]> => {
   const rows = before.length;
   const cols = after.length;
-  const table: number[][] = Array.from({ length: rows + 1 }, () => new Array(cols + 1).fill(0));
+  const end: Cell = { length: 0, distance: 0, step: 'end' };
+  const table: Cell[][] = Array.from({ length: rows + 1 }, () => new Array(cols + 1).fill(end));
   for (let i = rows - 1; i >= 0; i -= 1) {
     for (let j = cols - 1; j >= 0; j -= 1) {
-      table[i][j] =
-        before[i] === after[j]
-          ? table[i + 1][j + 1] + 1
-          : Math.max(table[i + 1][j], table[i][j + 1]);
+      const skipBefore: Cell = { ...table[i + 1][j], step: 'skipBefore' };
+      const skipAfter: Cell = { ...table[i][j + 1], step: 'skipAfter' };
+      let best = better(skipAfter, skipBefore) ? skipAfter : skipBefore;
+      if (before[i] === after[j]) {
+        const next = table[i + 1][j + 1];
+        const match: Cell = {
+          length: next.length + 1,
+          distance: next.distance + Math.abs(i - j),
+          step: 'match',
+        };
+        if (!better(best, match)) best = match;
+      }
+      table[i][j] = best;
     }
   }
   const pairs: Array<[number, number]> = [];
   let i = 0;
   let j = 0;
   while (i < rows && j < cols) {
-    if (before[i] === after[j]) {
+    const { step } = table[i][j];
+    if (step === 'match') {
       pairs.push([i, j]);
       i += 1;
       j += 1;
-    } else if (table[i + 1][j] >= table[i][j + 1]) {
+    } else if (step === 'skipBefore') {
       i += 1;
     } else {
       j += 1;

@@ -62,6 +62,18 @@ describe('alignLists', () => {
     ).toEqual(['moved 2 0', 'unchanged 0 1', 'unchanged 1 2']);
   });
 
+  it('reports the item dragged to the top as moved, not the ones it passed', () => {
+    expect(
+      align([quote('a'), quote('b'), quote('c')], [quote('c'), quote('a', 'x'), quote('b')]),
+    ).toEqual(['moved 2 0', 'changed 0 1', 'unchanged 1 2']);
+  });
+
+  it('reports the item dragged to the bottom as moved', () => {
+    expect(
+      align([quote('a'), quote('b'), quote('c')], [quote('b'), quote('c'), quote('a')]),
+    ).toEqual(['unchanged 1 0', 'unchanged 2 1', 'moved 0 2']);
+  });
+
   it('never pairs items of different components', () => {
     expect(align([image('a')], [quote('a')])).toEqual(['removed 0 -', 'added - 0']);
   });
