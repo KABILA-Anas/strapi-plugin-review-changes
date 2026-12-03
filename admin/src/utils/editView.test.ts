@@ -14,7 +14,7 @@ describe('getReviewTarget', () => {
       {
         documentId: 'doc1',
         locale: 'en',
-        version: '2026-12-03T10:00:00.000Z',
+        version: '2026-12-03T10:00:00.000Z|modified',
       },
     );
   });
@@ -25,7 +25,22 @@ describe('getReviewTarget', () => {
     ).toEqual(expect.objectContaining({ documentId: 'doc1' }));
   });
 
-  it('returns null when there is nothing to review', () => {
+  it('also compares entries Strapi reports as published', () => {
+    expect(
+      getReviewTarget({ activeTab: 'draft', document: { ...modified, status: 'published' } }),
+    ).toEqual(expect.objectContaining({ version: '2026-12-03T10:00:00.000Z|published' }));
+  });
+
+  it('changes version when the entry is published, so the diff refetches', () => {
+    const before = getReviewTarget({ activeTab: 'draft', document: modified });
+    const after = getReviewTarget({
+      activeTab: 'draft',
+      document: { ...modified, status: 'published' },
+    });
+    expect(before?.version).not.toBe(after?.version);
+  });
+
+  it('returns null when there is nothing to compare', () => {
     expect(getReviewTarget({ activeTab: 'published', document: modified })).toBeNull();
     expect(getReviewTarget({ activeTab: null, document: modified })).toBeNull();
     expect(

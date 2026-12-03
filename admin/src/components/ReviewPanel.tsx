@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Flex, Modal, Typography } from '@strapi/design-system';
 import type { PanelComponent } from '@strapi/content-manager/strapi-admin';
+import { useCanReview } from '../hooks/useCanReview';
 import { useChanges } from '../hooks/useChanges';
 import { getReviewTarget } from '../utils/editView';
 import { useLabels } from '../utils/strapiAdmin';
@@ -13,6 +14,7 @@ const TITLE = 'Changes since last publish';
 export const ReviewPanel: PanelComponent = ({ activeTab, document, documentId, model }) => {
   const [isOpen, setIsOpen] = useState(false);
   const labels = useLabels(model);
+  const canReview = useCanReview();
   const target = getReviewTarget({ activeTab, document, documentId });
 
   const { data } = useChanges({
@@ -20,10 +22,10 @@ export const ReviewPanel: PanelComponent = ({ activeTab, document, documentId, m
     documentId: target?.documentId,
     locale: target?.locale,
     version: target?.version,
-    enabled: target !== null,
+    enabled: canReview && target !== null,
   });
 
-  if (!target || !data || data.status !== 'modified') return null;
+  if (!canReview || !target || !data || data.status !== 'modified') return null;
 
   const fieldNames = sortChanges(data.changes, labels).map((change) => labels.field(change.field));
   const count = data.changes.length;

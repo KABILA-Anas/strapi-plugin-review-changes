@@ -8,7 +8,7 @@ interface UseChangesArgs {
   documentId?: string;
   locale?: string | null;
   enabled: boolean;
-  /** Changes when the draft is saved, so the diff refetches. */
+  /** Changes when the draft is saved or published, so the diff refetches. */
   version?: string | null;
 }
 
@@ -19,6 +19,15 @@ interface UseChangesResult {
   isForbidden: boolean;
   error: unknown;
 }
+
+const IDLE: UseChangesResult = { data: null, isLoading: false, isForbidden: false, error: null };
+
+/**
+ * The side panel, the actions menu and the modal all ask for the same diff when the edit view
+ * renders. Requests for the same entry, locale and version share one call.
+ */
+const requests = new Map<string, Promise<ChangesResponse>>();
+const MAX_CACHED = 20;
 
 export const useChanges = ({
   model,
@@ -31,27 +40,32 @@ export const useChanges = ({
   const getRef = useRef(get);
   getRef.current = get;
 
-  const [state, setState] = useState<UseChangesResult>({
-    data: null,
-    isLoading: false,
-    isForbidden: false,
-    error: null,
-  });
+  const [state, setState] = useState<UseChangesResult>(IDLE);
 
   useEffect(() => {
     if (!enabled || !documentId) {
-      setState({ data: null, isLoading: false, isForbidden: false, error: null });
+      setState(IDLE);
       return;
+    }
+
+    const key = [model, documentId, locale ?? '', version ?? ''].join('|');
+    let request = requests.get(key);
+    if (!request) {
+      request = getRef
+        .current<ChangesResponse>(`/${PLUGIN_ID}/changes`, {
+          params: { uid: model, documentId, locale: locale ?? undefined },
+        })
+        .then(({ data }) => data);
+      // A failed call is not reused: the next render tries again.
+      request.catch(() => requests.delete(key));
+      requests.set(key, request);
+      if (requests.size > MAX_CACHED) requests.delete(requests.keys().next().value!);
     }
 
     let cancelled = false;
     setState((previous) => ({ ...previous, isLoading: true, error: null }));
-
-    getRef
-      .current<ChangesResponse>(`/${PLUGIN_ID}/changes`, {
-        params: { uid: model, documentId, locale: locale ?? undefined },
-      })
-      .then(({ data }) => {
+    request
+      .then((data) => {
         if (!cancelled) setState({ data, isLoading: false, isForbidden: false, error: null });
       })
       .catch((error: any) => {
