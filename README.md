@@ -1,10 +1,10 @@
-<img src="docs/logo.png" width="80" height="80" alt="" />
+<img src="https://raw.githubusercontent.com/KABILA-Anas/strapi-plugin-review-changes/main/docs/logo.png" width="80" height="80" alt="" />
 
 # Strapi Review Changes
 
 See what changed between the draft and the published version of a Strapi 5 entry, before you publish.
 
-![The Changes since last publish panel next to the Publish button](docs/edit-view.png)
+![The Changes since last publish panel next to the Publish button](https://raw.githubusercontent.com/KABILA-Anas/strapi-plugin-review-changes/main/docs/edit-view.png)
 
 ## What it adds
 
@@ -15,14 +15,14 @@ See what changed between the draft and the published version of a Strapi 5 entry
 The comparison shows every changed field: words added and removed in text and Blocks, old and new
 values, relations and media added or removed (with image thumbnails).
 
-![The Review changes window: price, stock, description, categories, cover and gallery changes](docs/modal.png)
+![The Review changes window: price, stock, description, categories, cover and gallery changes](https://raw.githubusercontent.com/KABILA-Anas/strapi-plugin-review-changes/main/docs/modal.png)
 
 Repeatable components and dynamic zones are compared item by item, so a removed, edited, added or
 reordered item is shown as such:
 
-![A repeatable component with one item changed, one removed and one added](docs/card-specs.png)
+![A repeatable component with one item changed, one removed and one added](https://raw.githubusercontent.com/KABILA-Anas/strapi-plugin-review-changes/main/docs/card-specs.png)
 
-![A dynamic zone with one block moved to the top and one edited](docs/card-sections.png)
+![A dynamic zone with one block moved to the top and one edited](https://raw.githubusercontent.com/KABILA-Anas/strapi-plugin-review-changes/main/docs/card-sections.png)
 
 ## Requirements
 
