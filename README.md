@@ -15,7 +15,7 @@ See what changed between the draft and the published version of a Strapi 5 entry
 The comparison shows every changed field: words added and removed in text and Blocks, old and new
 values, relations and media added or removed (with image thumbnails).
 
-![The Review changes window: price, stock, description, categories, cover and gallery changes](https://raw.githubusercontent.com/KABILA-Anas/strapi-plugin-review-changes/main/docs/modal.png)
+![The Review changes window: difficulty, prep time, description, categories, cover and gallery changes](https://raw.githubusercontent.com/KABILA-Anas/strapi-plugin-review-changes/main/docs/modal.png)
 
 Repeatable components and dynamic zones are compared item by item, so a removed, edited, added or
 reordered item is shown as such:
