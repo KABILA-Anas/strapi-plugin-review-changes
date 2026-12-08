@@ -1,6 +1,6 @@
 {
   "name": "strapi-plugin-review-changes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "See what changed between the draft and the published version of a Strapi 5 entry, before you publish.",
   "keywords": [
     "strapi",
